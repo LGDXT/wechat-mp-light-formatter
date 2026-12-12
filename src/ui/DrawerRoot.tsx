@@ -13,17 +13,23 @@ import {
   formatArticleHtml,
   replaceArticleThemeColor,
 } from '../formatters/globalFormatter';
+import { beautifyArticleImages } from '../formatters/imageBeautifier';
 import {
+  addCustomTemplate,
   deleteCustomTemplate,
   deleteFormatPreset,
   exportConfigJson,
   importConfigJson,
   loadStorageData,
+  removeInstalledPack,
   resetStorageData,
   saveFormatPreset,
   toggleFavoriteTemplate,
+  toggleInstalledPack,
   updateUserSettings,
+  upsertInstalledPack,
 } from '../storage';
+import { parseAndValidateTemplatePack } from '../templates/packLoader';
 import {
   createDefaultStorageData,
   type FormatPreset,
@@ -331,10 +337,43 @@ export const DrawerRoot: React.FC<DrawerRootProps> = ({ onRegisterControllers })
 
             {storage.userSettings.activeTab === 'tools' && (
               <ToolsTab
+                primaryColor={storage.userSettings.primaryColor}
                 onOpenMobilePreview={async () => {
                   const content = await editorBridge.getContent();
                   setPreviewHtml(content);
                   setPreviewOpen(true);
+                }}
+                onInsertMarkdownHtml={async (html) => {
+                  const res = await editorBridge.insertHtml(html);
+                  showNotice(res.message ?? (res.ok ? 'Markdown 排版已插入正文' : '插入失败'));
+                }}
+                onBeautifyImages={async (opts) => {
+                  const currentHtml = await editorBridge.getContent();
+                  if (!currentHtml.trim()) {
+                    showNotice('当前正文为空');
+                    return;
+                  }
+                  const { html, count } = beautifyArticleImages(currentHtml, opts);
+                  if (count === 0) {
+                    showNotice('当前正文中未检测到可美化的图片');
+                    return;
+                  }
+                  const res = await editorBridge.setContent(html);
+                  showNotice(
+                    res.message ?? (res.ok ? `已美化正文中的 ${count} 张图片` : '图片美化写回失败'),
+                  );
+                }}
+                onSaveClippedStyle={async (name, sanitizedHtml) => {
+                  const next = await addCustomTemplate({
+                    id: `custom-${Date.now()}`,
+                    name,
+                    category: 'custom',
+                    tags: ['剪藏', '自定义'],
+                    html: sanitizedHtml,
+                    createdAt: Date.now(),
+                  });
+                  setStorage(next);
+                  showNotice(`已将「${name}」保存到我的收藏`);
                 }}
               />
             )}
@@ -351,6 +390,86 @@ export const DrawerRoot: React.FC<DrawerRootProps> = ({ onRegisterControllers })
                   setStorage(await resetStorageData());
                 }}
                 onNotify={showNotice}
+                packSection={
+                  <div className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-800">
+                        社区 JSON 模板包（{storage.installedPacks.length}）
+                      </span>
+                      <label className="cursor-pointer rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-700 hover:bg-slate-100">
+                        导入本地 .json
+                        <input
+                          type="file"
+                          accept="application/json,.json"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            try {
+                              const manifest = parseAndValidateTemplatePack(await file.text());
+                              const now = Date.now();
+                              const next = await upsertInstalledPack({
+                                packId: manifest.packId,
+                                enabled: true,
+                                installedAt: now,
+                                updatedAt: now,
+                                manifest,
+                              });
+                              setStorage(next);
+                              showNotice(`已安装社区模板包「${manifest.name}」`);
+                            } catch (err) {
+                              showNotice(err instanceof Error ? err.message : '模板包导入失败');
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                    {storage.installedPacks.length === 0 ? (
+                      <p className="text-[11px] text-slate-400">
+                        暂未安装社区模板包，可导入本地 JSON 或在下方独立设置页添加 HTTPS 订阅源。
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {storage.installedPacks.map((pack) => (
+                          <div
+                            key={pack.packId}
+                            className="flex items-center justify-between rounded border border-slate-100 bg-slate-50 px-2 py-1.5 text-[11px]"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate font-medium text-slate-700">
+                                {pack.manifest.name} v{pack.manifest.version}
+                              </div>
+                              <div className="text-[10px] text-slate-400">
+                                {pack.manifest.styles.length} 样式 / {pack.manifest.svgTemplates.length} SVG
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <input
+                                type="checkbox"
+                                checked={pack.enabled}
+                                onChange={async (ev) =>
+                                  setStorage(await toggleInstalledPack(pack.packId, ev.target.checked))
+                                }
+                                className="h-3.5 w-3.5 accent-emerald-600"
+                              />
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  setStorage(await removeInstalledPack(pack.packId));
+                                  showNotice(`已卸载「${pack.manifest.name}」`);
+                                }}
+                                className="text-rose-500 hover:underline"
+                              >
+                                卸载
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                }
               />
             )}
           </main>

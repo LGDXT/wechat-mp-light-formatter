@@ -4,7 +4,7 @@ export interface SvgTemplateField {
   key: string;
   label: string;
   type: SvgFieldType;
-  defaultValue: unknown;
+  defaultValue?: unknown;
   required?: boolean;
   hint?: string;
 }

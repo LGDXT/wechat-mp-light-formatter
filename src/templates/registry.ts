@@ -1,4 +1,5 @@
 import type { CustomStyleItem, InstalledTemplatePack } from '../storage/schema';
+import { compileInstalledPacks } from './packLoader';
 import { BUILT_IN_STYLE_TEMPLATES } from './styles/builtInStyles';
 import type { StyleTemplate } from './styles/types';
 import { BUILT_IN_SVG_TEMPLATES } from './svg/builtInSvgTemplates';
@@ -6,8 +7,10 @@ import type { SvgInteractiveTemplate } from './svg/types';
 
 export function getAllStyleTemplates(
   customTemplates: CustomStyleItem[] = [],
-  _installedPacks: InstalledTemplatePack[] = [],
+  installedPacks: InstalledTemplatePack[] = [],
 ): StyleTemplate[] {
+  const { styles: packStyles } = compileInstalledPacks(installedPacks);
+
   const customAsTemplates: StyleTemplate[] = customTemplates.map((item) => ({
     id: item.id,
     name: item.name,
@@ -18,7 +21,7 @@ export function getAllStyleTemplates(
     render: () => item.html,
   }));
 
-  return [...BUILT_IN_STYLE_TEMPLATES, ...customAsTemplates];
+  return [...BUILT_IN_STYLE_TEMPLATES, ...packStyles, ...customAsTemplates];
 }
 
 export function findStyleTemplateById(
@@ -30,8 +33,8 @@ export function findStyleTemplateById(
 }
 
 export function getAllSvgTemplates(
-  _installedPacks: InstalledTemplatePack[] = [],
+  installedPacks: InstalledTemplatePack[] = [],
 ): SvgInteractiveTemplate[] {
-  return [...BUILT_IN_SVG_TEMPLATES];
+  const { svgTemplates: packSvgs } = compileInstalledPacks(installedPacks);
+  return [...BUILT_IN_SVG_TEMPLATES, ...packSvgs];
 }
-

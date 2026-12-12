@@ -2,6 +2,15 @@
 
 All notable changes to **WeChat MP Light Formatter (公众号轻量排版助手)** are documented here.
 
+## [1.0.0] - Phase 3: Community Template Ecosystem, Advanced Tools & Open-Source Release
+
+- Implemented declarative Community JSON Template Pack loader (`zod` schema validation, 512KB limit, restricted `{{#each}}` loop support, contextual field escaping, and dual-stage `DOMPurify` SMIL sanitization).
+- Built independent extension options page (`src/entrypoints/options/`) handling MV3 domain-scoped `chrome.permissions.request()` inside synchronous user click callbacks for external HTTPS subscription feeds (10s timeout, cache retention on failure).
+- Added Markdown-to-WeChat inline HTML converter (`markdown-it` + `highlight.js` inline colors, mandatory `<pre>` `overflow-x: auto`, macOS code header option, and external links auto-conversion to footnotes).
+- Added one-click image beautifier (border-radius, shadow, center alignment, captions) writing back via `EditorBridge` while strictly preserving `data-src`, `data-ratio`, and `data-w`.
+- Added local HTML snippet clipper & sanitizer saving directly to local favorites.
+- Added open-source documentation (`README.md`, `CONTRIBUTING.md`, `LICENSE`) and example community pack (`examples/community-minimal-pack.json`).
+
 ## [0.2.0] - Phase 2: Parametric SVG Interactive Engine & Dark Mode Preview
 
 - Built `SvgInteractiveTemplate` engine with dynamic form rendering (`text`, `textarea`, `color`, `number`, `image`, `imageList`) and live interactive preview with animation reset.
