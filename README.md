@@ -58,7 +58,7 @@ src/
 ├── entrypoints/
 │   ├── background.ts         # Service Worker（图标切换抽屉、受控 HTTPS 模板包拉取）
 │   ├── content.ts            # ISOLATED world 入口，挂载 Shadow DOM UI
-│   ├── main-world-bridge.ts  # MAIN world 桥接脚本（封装 window.__MP_Editor_JSAPI__）
+│   ├── main-world-bridge.content.ts  # MAIN world 桥接脚本（封装 window.__MP_Editor_JSAPI__）
 │   └── options/              # 独立扩展设置页（处理 optional_host_permissions 域名授权）
 ├── editor-bridge/            # 微信编辑器三级适配层与选区安全包裹
 ├── templates/
