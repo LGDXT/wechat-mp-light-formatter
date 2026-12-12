@@ -17,22 +17,38 @@ const MAX_TOTAL_PACK_BYTES = 4 * 1024 * 1024; // 4MB guard within 10MB chrome.st
 let memoryStore: Record<string, unknown> = {};
 
 function hasChromeStorage(): boolean {
-  return typeof chrome !== 'undefined' && Boolean(chrome.storage?.local);
+  try {
+    return (
+      typeof chrome !== 'undefined' &&
+      Boolean(chrome.runtime?.id) &&
+      Boolean(chrome.storage?.local)
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function readRaw(): Promise<unknown> {
   if (hasChromeStorage()) {
-    const result = await chrome.storage.local.get(STORAGE_KEY);
-    return result[STORAGE_KEY];
+    try {
+      const result = await chrome.storage.local.get(STORAGE_KEY);
+      return result[STORAGE_KEY];
+    } catch {
+      // Extension context may be invalidated after an in-place extension reload/update
+      return memoryStore[STORAGE_KEY];
+    }
   }
   return memoryStore[STORAGE_KEY];
 }
 
 async function writeRaw(data: StorageData): Promise<void> {
+  memoryStore[STORAGE_KEY] = data;
   if (hasChromeStorage()) {
-    await chrome.storage.local.set({ [STORAGE_KEY]: data });
-  } else {
-    memoryStore[STORAGE_KEY] = data;
+    try {
+      await chrome.storage.local.set({ [STORAGE_KEY]: data });
+    } catch {
+      // Ignore invalidated context gracefully until the user refreshes the page
+    }
   }
 }
 

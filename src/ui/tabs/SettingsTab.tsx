@@ -51,11 +51,17 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   };
 
   const handleOpenOptions = () => {
-    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-      chrome.runtime.sendMessage({
-        type: 'OPEN_OPTIONS_PAGE',
-        hash: 'packs',
-      } satisfies ExtensionMessage);
+    try {
+      if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.runtime?.sendMessage) {
+        void chrome.runtime.sendMessage({
+          type: 'OPEN_OPTIONS_PAGE',
+          hash: 'packs',
+        } satisfies ExtensionMessage);
+      } else {
+        onNotify('扩展刚完成更新，请先刷新当前公众号页面');
+      }
+    } catch {
+      onNotify('扩展刚完成更新，请先刷新当前公众号页面');
     }
   };
 
