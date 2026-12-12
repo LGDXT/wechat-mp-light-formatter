@@ -1,6 +1,8 @@
 import type { CustomStyleItem, InstalledTemplatePack } from '../storage/schema';
 import { BUILT_IN_STYLE_TEMPLATES } from './styles/builtInStyles';
 import type { StyleTemplate } from './styles/types';
+import { BUILT_IN_SVG_TEMPLATES } from './svg/builtInSvgTemplates';
+import type { SvgInteractiveTemplate } from './svg/types';
 
 export function getAllStyleTemplates(
   customTemplates: CustomStyleItem[] = [],
@@ -26,3 +28,10 @@ export function findStyleTemplateById(
 ): StyleTemplate | undefined {
   return getAllStyleTemplates(customTemplates, installedPacks).find((t) => t.id === id);
 }
+
+export function getAllSvgTemplates(
+  _installedPacks: InstalledTemplatePack[] = [],
+): SvgInteractiveTemplate[] {
+  return [...BUILT_IN_SVG_TEMPLATES];
+}
+

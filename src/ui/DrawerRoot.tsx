@@ -33,10 +33,13 @@ import {
 } from '../storage/schema';
 import type { StyleTemplate } from '../templates/styles/types';
 import { FloatingToggle } from './components/FloatingToggle';
+import { MobilePreviewModal } from './components/MobilePreviewModal';
 import { ThemeColorBar } from './components/ThemeColorBar';
 import { FormatTab } from './tabs/FormatTab';
 import { SettingsTab } from './tabs/SettingsTab';
 import { StylesTab } from './tabs/StylesTab';
+import { SvgTab } from './tabs/SvgTab';
+import { ToolsTab } from './tabs/ToolsTab';
 
 interface DrawerRootProps {
   onRegisterControllers?: (controllers: {
@@ -63,6 +66,8 @@ export const DrawerRoot: React.FC<DrawerRootProps> = ({ onRegisterControllers })
   const [storage, setStorage] = useState<StorageData>(() => createDefaultStorageData());
   const [notice, setNotice] = useState<string | null>(null);
   const [drawerWidth, setDrawerWidth] = useState<number>(360);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewHtml, setPreviewHtml] = useState('');
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resizingRef = useRef(false);
 
@@ -297,9 +302,14 @@ export const DrawerRoot: React.FC<DrawerRootProps> = ({ onRegisterControllers })
             )}
 
             {storage.userSettings.activeTab === 'svg' && (
-              <div className="p-4 text-center text-xs text-slate-500">
-                SVG 交互模板引擎将在 Phase 2 载入
-              </div>
+              <SvgTab
+                storage={storage}
+                onScanArticleImages={() => editorBridge.getArticleImages()}
+                onInsertSvgHtml={async (html, name) => {
+                  const res = await editorBridge.insertHtml(html);
+                  showNotice(res.message ?? (res.ok ? `已插入 SVG 组件「${name}」` : '插入失败'));
+                }}
+              />
             )}
 
             {storage.userSettings.activeTab === 'format' && (
@@ -320,9 +330,13 @@ export const DrawerRoot: React.FC<DrawerRootProps> = ({ onRegisterControllers })
             )}
 
             {storage.userSettings.activeTab === 'tools' && (
-              <div className="p-4 text-center text-xs text-slate-500">
-                效率工具将在 Phase 2 & Phase 3 载入
-              </div>
+              <ToolsTab
+                onOpenMobilePreview={async () => {
+                  const content = await editorBridge.getContent();
+                  setPreviewHtml(content);
+                  setPreviewOpen(true);
+                }}
+              />
             )}
 
             {storage.userSettings.activeTab === 'settings' && (
@@ -342,6 +356,16 @@ export const DrawerRoot: React.FC<DrawerRootProps> = ({ onRegisterControllers })
           </main>
         </aside>
       )}
+
+      <MobilePreviewModal
+        open={previewOpen}
+        html={previewHtml}
+        onRefresh={async () => {
+          setPreviewHtml(await editorBridge.getContent());
+          showNotice('已刷新手机端预览内容');
+        }}
+        onClose={() => setPreviewOpen(false)}
+      />
     </>
   );
 };
