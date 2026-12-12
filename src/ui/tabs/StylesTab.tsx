@@ -233,6 +233,7 @@ export const StylesTab: React.FC<StylesTabProps> = ({
                 <div
                   role="button"
                   tabIndex={0}
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => onInsertTemplate(tpl)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {

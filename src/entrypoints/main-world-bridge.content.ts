@@ -5,8 +5,15 @@ import {
   type BridgeEventMessage,
 } from '../editor-bridge/protocol';
 
+interface MpEditorInvokeOptions {
+  apiName: string;
+  apiParam?: Record<string, unknown>;
+  sucCb?: (res: unknown) => void;
+  errCb?: (err: unknown) => void;
+}
+
 interface MpEditorJsApi {
-  invoke?: (apiName: string, params?: Record<string, unknown>) => unknown;
+  invoke?: (options: MpEditorInvokeOptions) => unknown;
   on?: (eventName: string, handler: (payload?: unknown) => void) => void;
   mp_editor_get_isready?: () => unknown;
   mp_editor_insert_html?: (params: { html: string; isSelect?: boolean }) => unknown;
@@ -22,19 +29,84 @@ declare global {
   }
 }
 
-async function callMpApi(
+/**
+ * Invoke WeChat MP Editor JSAPI using the official `{ apiName, apiParam, sucCb, errCb }` signature.
+ * Falls back to direct method call if a mock/alternate shape exposes the method directly.
+ */
+function callMpApi(
   api: MpEditorJsApi,
   methodName: string,
   params?: Record<string, unknown>,
 ): Promise<unknown> {
   if (typeof api.invoke === 'function') {
-    return await api.invoke(methodName, params);
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          reject(new Error(`JSAPI ${methodName} callback timeout`));
+        }
+      }, 2200);
+
+      try {
+        const ret = api.invoke!({
+          apiName: methodName,
+          apiParam: params ?? {},
+          sucCb: (res: unknown) => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(res);
+            }
+          },
+          errCb: (err: unknown) => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              reject(
+                err instanceof Error
+                  ? err
+                  : new Error(typeof err === 'string' ? err : JSON.stringify(err)),
+              );
+            }
+          },
+        });
+
+        // Also handle Promise return if future WeChat versions return a Promise
+        if (ret && typeof (ret as Promise<unknown>).then === 'function') {
+          (ret as Promise<unknown>).then(
+            (val) => {
+              if (!settled && val !== undefined) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(val);
+              }
+            },
+            (err) => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                reject(err);
+              }
+            },
+          );
+        }
+      } catch (err) {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        }
+      }
+    });
   }
+
   const direct = (api as Record<string, unknown>)[methodName];
   if (typeof direct === 'function') {
-    return await (direct as (p?: Record<string, unknown>) => unknown)(params);
+    return Promise.resolve((direct as (p?: Record<string, unknown>) => unknown)(params));
   }
-  throw new Error(`JSAPI method ${methodName} is not available`);
+
+  return Promise.reject(new Error(`JSAPI method ${methodName} is not available`));
 }
 
 function normalizeReadyResult(raw: unknown): { isReady: boolean; isNew: boolean } {
@@ -59,7 +131,10 @@ function postResponse(msg: Omit<BridgeResponseMessage, 'channel' | 'direction'>)
   );
 }
 
-function postEvent(event: 'selectionchange' | 'contentchange', payload?: Record<string, unknown>): void {
+function postEvent(
+  event: 'selectionchange' | 'contentchange',
+  payload?: Record<string, unknown>,
+): void {
   window.postMessage(
     {
       channel: BRIDGE_CHANNEL,
@@ -104,7 +179,7 @@ export default defineContentScript({
             );
           });
         } catch {
-          // Ignore binding failure if official API shape differs
+          // Ignore binding failure if official event API shape differs
         }
       }
     };
@@ -137,7 +212,7 @@ export default defineContentScript({
       try {
         switch (data.action) {
           case 'GET_IS_READY': {
-            const raw = await callMpApi(api, 'mp_editor_get_isready');
+            const raw = await callMpApi(api, 'mp_editor_get_isready', {});
             postResponse({
               requestId: data.requestId,
               ok: true,
@@ -153,7 +228,7 @@ export default defineContentScript({
             break;
           }
           case 'GET_CONTENT': {
-            const res = await callMpApi(api, 'mp_editor_get_content');
+            const res = await callMpApi(api, 'mp_editor_get_content', {});
             const content =
               typeof res === 'string'
                 ? res

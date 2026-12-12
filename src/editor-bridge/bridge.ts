@@ -26,11 +26,78 @@ export interface ArticleImageItem {
   width?: string;
 }
 
-const EDITOR_SELECTORS = [
-  '#js_editor .ProseMirror',
-  '.ProseMirror[contenteditable="true"]',
-  '#ueditor_0',
+const BODY_EDITOR_SELECTORS = [
+  '#edui1_iframeholder .ProseMirror[contenteditable="true"]',
+  '.edui-body-container .ProseMirror[contenteditable="true"]',
+  '#js_editor .ProseMirror[contenteditable="true"]',
+  '.editor_area .ProseMirror[contenteditable="true"]',
+  '#js_pm_editor .ProseMirror[contenteditable="true"]',
 ] as const;
+
+const NON_BODY_HINT_RE = /(title|author|digest|abstract|summary|cover|标题|作者|摘要)/i;
+
+/**
+ * Determine whether a candidate ProseMirror element belongs to the article title/author/digest
+ * rather than the main rich-text body.
+ */
+export function isNonBodyEditorField(el: HTMLElement): boolean {
+  let curr: HTMLElement | null = el;
+  let depth = 0;
+  while (curr && depth < 5) {
+    const id = curr.id ?? '';
+    const cls = typeof curr.className === 'string' ? curr.className : '';
+    const aria = curr.getAttribute('aria-label') ?? '';
+    const placeholder =
+      curr.getAttribute('data-placeholder') ?? curr.getAttribute('placeholder') ?? '';
+    if (
+      NON_BODY_HINT_RE.test(id) ||
+      NON_BODY_HINT_RE.test(cls) ||
+      NON_BODY_HINT_RE.test(aria) ||
+      NON_BODY_HINT_RE.test(placeholder)
+    ) {
+      return true;
+    }
+    curr = curr.parentElement;
+    depth++;
+  }
+  return false;
+}
+
+/**
+ * Reliably locate the WeChat MP main body editor element,
+ * strictly excluding title/author/digest ProseMirror inputs.
+ */
+export function findWeChatBodyEditor(rootDoc: Document = document): HTMLElement | null {
+  for (const selector of BODY_EDITOR_SELECTORS) {
+    const matches = Array.from(rootDoc.querySelectorAll<HTMLElement>(selector));
+    const valid = matches.find((el) => !isNonBodyEditorField(el));
+    if (valid) return valid;
+  }
+
+  const allProseMirrors = Array.from(
+    rootDoc.querySelectorAll<HTMLElement>('.ProseMirror[contenteditable="true"]'),
+  );
+  const bodyCandidates = allProseMirrors.filter((el) => !isNonBodyEditorField(el));
+
+  if (bodyCandidates.length === 1) {
+    return bodyCandidates[0] ?? null;
+  }
+  if (bodyCandidates.length > 1) {
+    // Pick the tallest/largest ProseMirror (article body is much taller than single-line fields)
+    return bodyCandidates.reduce((best, curr) => {
+      const bestRect = best.getBoundingClientRect();
+      const currRect = curr.getBoundingClientRect();
+      const bestScore = bestRect.height * Math.max(1, bestRect.width);
+      const currScore = currRect.height * Math.max(1, currRect.width);
+      if (currScore !== bestScore) return currScore > bestScore ? curr : best;
+      // Tie-breaker in JSDOM (0x0 rects): body editor comes after title/author in DOM order
+      return curr;
+    });
+  }
+
+  // Legacy iframe fallback
+  return rootDoc.querySelector<HTMLElement>('#ueditor_0');
+}
 
 const REQUEST_TIMEOUT_MS = 2500;
 
@@ -232,11 +299,7 @@ export class EditorBridge {
 
   public detectEditorElement(): HTMLElement | null {
     if (typeof document === 'undefined') return null;
-    for (const selector of EDITOR_SELECTORS) {
-      const el = document.querySelector<HTMLElement>(selector);
-      if (el) return el;
-    }
-    return null;
+    return findWeChatBodyEditor(document);
   }
 
   public isEditPage(): boolean {

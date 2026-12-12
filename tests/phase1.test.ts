@@ -11,6 +11,7 @@ import { checkWeChatCompliance, sanitizeForWeChat } from '../src/utils/sanitizer
 import {
   attachPmSliceAttribute,
   extractSafeInlineSelection,
+  findWeChatBodyEditor,
 } from '../src/editor-bridge/bridge';
 import {
   __resetMemoryStoreForTests,
@@ -118,6 +119,22 @@ describe('Phase 1: EditorBridge helpers', () => {
     expect(inline).not.toContain('leaf');
     expect(inline).not.toContain('data-pm-slice');
     expect(inline).not.toContain('font-family');
+  });
+
+  it('finds the main body ProseMirror editor and strictly skips title/author ProseMirror fields', () => {
+    const mockDoc = new DOMParser().parseFromString(
+      `
+      <div id="js_editor">
+        <div class="title_box"><div class="ProseMirror" contenteditable="true" data-placeholder="请在这里输入标题"></div></div>
+        <div class="author_box"><div class="ProseMirror" contenteditable="true" data-placeholder="请输入作者"></div></div>
+        <div class="rich_media_area"><div id="real_body" class="ProseMirror" contenteditable="true"><p>正文</p></div></div>
+      </div>
+      `,
+      'text/html',
+    );
+    const bodyEl = findWeChatBodyEditor(mockDoc);
+    expect(bodyEl).not.toBeNull();
+    expect(bodyEl?.id).toBe('real_body');
   });
 });
 

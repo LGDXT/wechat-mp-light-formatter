@@ -368,6 +368,7 @@ export const SvgTab: React.FC<SvgTabProps> = ({
       <div className="border-t border-slate-200 bg-white p-3">
         <button
           type="button"
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => onInsertSvgHtml(renderedHtml, selectedTemplate.name)}
           className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700"
         >
