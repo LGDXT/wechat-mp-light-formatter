@@ -1,6 +1,6 @@
 {
   "name": "wechat-mp-light-formatter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "开源、免费、轻量、无广告、随开随关的微信公众号网页端排版增强浏览器扩展",
   "private": false,
   "license": "MIT",

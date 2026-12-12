@@ -2,6 +2,11 @@
 
 All notable changes to **WeChat MP Light Formatter (公众号轻量排版助手)** are documented here.
 
+## [1.0.1] - Localization & Store Listing Enhancement
+
+- Added MV3 `_locales/zh_CN` and `_locales/en` with `default_locale: "zh_CN"` so Microsoft Edge Add-ons & Chrome Web Store automatically recognize Simplified Chinese and English store listings.
+- Hardened `chrome.storage.local` and `chrome.runtime.sendMessage` against `Extension context invalidated` after in-place updates.
+
 ## [1.0.0] - Phase 3: Community Template Ecosystem, Advanced Tools & Open-Source Release
 
 - Implemented declarative Community JSON Template Pack loader (`zod` schema validation, 512KB limit, restricted `{{#each}}` loop support, contextual field escaping, and dual-stage `DOMPurify` SMIL sanitization).

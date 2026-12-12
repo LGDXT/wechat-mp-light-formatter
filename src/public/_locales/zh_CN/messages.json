@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "公众号轻量排版助手",
+    "description": "Extension name"
+  },
+  "extShortName": {
+    "message": "MP排版助手",
+    "description": "Extension short name"
+  },
+  "extDescription": {
+    "message": "开源、免费、轻量、无广告、随开随关的微信公众号网页端排版增强插件",
+    "description": "Extension description"
+  },
+  "actionTitle": {
+    "message": "公众号轻量排版助手（点击切换侧边抽屉）",
+    "description": "Browser action tooltip"
+  }
+}

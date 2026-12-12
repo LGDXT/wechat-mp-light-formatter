@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "WeChat MP Light Formatter",
+    "description": "Extension name"
+  },
+  "extShortName": {
+    "message": "MP Formatter",
+    "description": "Extension short name"
+  },
+  "extDescription": {
+    "message": "Open-source, free, lightweight, ad-free formatting side drawer for WeChat Official Accounts editor (mp.weixin.qq.com).",
+    "description": "Extension description"
+  },
+  "actionTitle": {
+    "message": "WeChat MP Light Formatter (Click to toggle drawer)",
+    "description": "Browser action tooltip"
+  }
+}
