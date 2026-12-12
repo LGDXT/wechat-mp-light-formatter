@@ -144,7 +144,7 @@ describe('Phase 3: Markdown to WeChat Inline HTML', () => {
 describe('Phase 3: One-click Image Beautifier', () => {
   it('applies border-radius, shadow, center align, and captions while preserving WeChat data-* attributes', () => {
     const input =
-      '<p><img src="https://mmbiz.qpic.cn/1.png" data-src="https://mmbiz.qpic.cn/1.png" data-ratio="0.6" data-w="1080" alt="架构图" /></p>';
+      '<p><img src="https://mmbiz.qpic.cn/1.png" data-src="https://mmbiz.qpic.cn/1.png" data-ratio="0.6" data-w="1080" data-imgfileid="5001" data-backw="554" alt="架构图" /></p>';
     const { html, count } = beautifyArticleImages(input, {
       borderRadiusPx: 12,
       softShadow: true,
@@ -158,6 +158,8 @@ describe('Phase 3: One-click Image Beautifier', () => {
     expect(html).toContain('data-src="https://mmbiz.qpic.cn/1.png"');
     expect(html).toContain('data-ratio="0.6"');
     expect(html).toContain('data-w="1080"');
+    expect(html).toContain('data-imgfileid="5001"');
+    expect(html).toContain('data-backw="554"');
     expect(html).toContain('架构图');
   });
 });

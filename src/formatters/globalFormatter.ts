@@ -151,10 +151,19 @@ export function formatArticleHtml(rawHtml: string, rules: FormatRuleConfig): str
     });
   }
 
-  // 4. Format regular body paragraphs (skipping protected blocks)
+  // 4. Format regular body paragraphs (skipping protected blocks, image-only paragraphs, and captions)
   const paragraphs = Array.from(root.querySelectorAll('p'));
   for (const p of paragraphs) {
     if (p.closest('svg, pre, code, [data-wx-fmt-block], [data-wx-fmt-svg], blockquote')) continue;
+    if (p.getAttribute('data-wx-fmt-role') === 'img-caption') continue;
+
+    // Do not apply text-indent or justify to image-only paragraphs (would shift images off-center)
+    const hasImage = Boolean(p.querySelector('img'));
+    const textOnly = (p.textContent ?? '').replace(/[\u00a0\u200b\s]/g, '');
+    if (hasImage && textOnly.length === 0) {
+      continue;
+    }
+
     if (rules.trimWhitespace && p.firstChild?.nodeType === Node.TEXT_NODE) {
       p.firstChild.nodeValue = (p.firstChild.nodeValue ?? '').replace(/^[\t ]+/, '');
     }
@@ -183,6 +192,7 @@ export function formatArticleHtml(rawHtml: string, rules: FormatRuleConfig): str
   return sanitizeForWeChat(root.innerHTML, {
     allowSvg: true,
     stripWeChatInternalAttrs: false,
+    preserveWeChatDataAttrs: true,
   });
 }
 
@@ -216,6 +226,7 @@ export function clearArticleFormatting(rawHtml: string): string {
   return sanitizeForWeChat(root.innerHTML, {
     allowSvg: true,
     stripWeChatInternalAttrs: true,
+    preserveWeChatDataAttrs: true,
   });
 }
 

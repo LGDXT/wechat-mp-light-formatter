@@ -103,6 +103,7 @@ export function beautifyArticleImages(
     html: sanitizeForWeChat(root.innerHTML, {
       allowSvg: true,
       stripWeChatInternalAttrs: false,
+      preserveWeChatDataAttrs: true,
     }),
     count,
   };

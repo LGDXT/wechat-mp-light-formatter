@@ -185,7 +185,7 @@ export default defineContentScript({
     };
 
     window.addEventListener('message', async (event: MessageEvent) => {
-      if (event.source !== window) return;
+      if (event.source !== window || event.origin !== window.location.origin) return;
       const data = event.data as BridgeRequestMessage | undefined;
       if (!data || data.channel !== BRIDGE_CHANNEL || data.direction !== 'TO_MAIN') return;
 

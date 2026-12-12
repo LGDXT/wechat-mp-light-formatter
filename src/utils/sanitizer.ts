@@ -217,7 +217,10 @@ export function sanitizeInlineStyle(styleText: string, tagName = ''): string {
     const urlMatches = val.match(/url\(([^)]+)\)/gi);
     if (urlMatches) {
       const hasDisallowedUrl = urlMatches.some(
-        (u) => !/^url\(\s*['"]?(https:\/\/mmbiz\.qpic\.cn\/|data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,)/i.test(u),
+        (u) =>
+          !/^url\(\s*['"]?(https?:\/\/(mmbiz\.qpic\.cn|mmbiz\.qlogo\.cn|res\.wx\.qq\.com)\/|data:image\/(png|jpeg|jpg|gif|webp|svg\+xml);base64,)/i.test(
+            u,
+          ),
       );
       if (hasDisallowedUrl) continue;
     }
@@ -233,13 +236,19 @@ export interface SanitizeOptions {
   allowSvg?: boolean;
   /** Strip WeChat ProseMirror internal wrappers like <span leaf> and data-pm-slice (default: true) */
   stripWeChatInternalAttrs?: boolean;
+  /** Preserve existing WeChat data-* attributes (e.g. data-imgfileid, data-cropsel*) during full-article write-back */
+  preserveWeChatDataAttrs?: boolean;
 }
 
 /**
  * Master sanitization pipeline for all HTML/SVG before storing or injecting into WeChat editor.
  */
 export function sanitizeForWeChat(html: string, options: SanitizeOptions = {}): string {
-  const { allowSvg = true, stripWeChatInternalAttrs = true } = options;
+  const {
+    allowSvg = true,
+    stripWeChatInternalAttrs = true,
+    preserveWeChatDataAttrs = false,
+  } = options;
   const purify = ensurePurifyHooks();
 
   const clean = purify.sanitize(html, {
@@ -264,7 +273,7 @@ export function sanitizeForWeChat(html: string, options: SanitizeOptions = {}): 
       'foreignobject',
     ],
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur', 'srcdoc'],
-    ALLOW_DATA_ATTR: false,
+    ALLOW_DATA_ATTR: preserveWeChatDataAttrs,
   });
 
   if (!stripWeChatInternalAttrs) {

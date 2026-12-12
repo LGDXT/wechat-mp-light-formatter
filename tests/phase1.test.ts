@@ -80,6 +80,21 @@ describe('Phase 1: Global formatter & theme color replacement', () => {
     expect(formatted).toContain('font-size: 17px');
   });
 
+  it('does not indent image-only paragraphs and preserves captions and WeChat data-* attributes', () => {
+    const raw = `
+      <p><img src="https://mmbiz.qpic.cn/a.png" data-src="https://mmbiz.qpic.cn/a.png" data-imgfileid="10001" data-cropselx1="0" /></p>
+      <p data-wx-fmt-role="img-caption" style="text-align: center; font-size: 12px; color: #888888;">图注文字</p>
+      <p>普通正文段落</p>
+    `;
+    const formatted = formatArticleHtml(raw, { ...defaultRules, firstLineIndent: true });
+    expect(formatted).toContain('data-imgfileid="10001"');
+    expect(formatted).toContain('data-cropselx1="0"');
+    expect(formatted).toContain('text-align: center; font-size: 12px');
+    // Image-only <p> must NOT receive text-indent: 2em
+    expect(formatted).not.toMatch(/<p[^>]*text-indent:\s*2em[^>]*>\s*<img/i);
+    expect(formatted).toMatch(/<p[^>]*text-indent:\s*2em[^>]*>普通正文段落<\/p>/);
+  });
+
   it('clears formatting while preserving WeChat image data-* attributes', () => {
     const raw = `
       <p style="font-family: SimSun; color: red; background: #ff0;">正文内容</p>

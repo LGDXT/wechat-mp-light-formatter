@@ -227,7 +227,7 @@ export class EditorBridge {
   }
 
   private handleWindowMessage = (event: MessageEvent): void => {
-    if (event.source !== window) return;
+    if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data as BridgeResponseMessage | BridgeEventMessage | undefined;
     if (!data || data.channel !== BRIDGE_CHANNEL) return;
 
@@ -526,6 +526,7 @@ export class EditorBridge {
     const cleanHtml = sanitizeForWeChat(rawHtml, {
       allowSvg: true,
       stripWeChatInternalAttrs: false,
+      preserveWeChatDataAttrs: true,
     });
 
     // Tier 1: Official JSAPI mp_editor_set_content
@@ -581,7 +582,7 @@ export class EditorBridge {
 
     if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
       const activeRange = sel.getRangeAt(0);
-      if (!editorEl || editorEl.contains(activeRange.commonAncestorContainer)) {
+      if (editorEl && editorEl.contains(activeRange.commonAncestorContainer)) {
         range = activeRange;
       }
     } else if (this.lastSavedRange && !this.lastSavedRange.collapsed) {
